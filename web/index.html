@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <link rel="icon" href="data:,">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FSD 15 · Home</title>
+  <link rel="stylesheet" href="style.css">
+  <!-- three.js lives in web/vendor so this works offline. No CDN! -->
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three/build/three.module.js",
+      "three/addons/": "./vendor/three/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app"></div>
+
+  <!-- Top-left HUD: title, mode, counts, FPS -->
+  <div id="hud" class="panel">
+    <div class="title">FSD <b>15</b> <span class="dim">· HOME</span></div>
+    <div class="row">
+      <!-- status pill: UNIFI LIVE / MOCK / DEMO / OFFLINE -->
+      <span id="mode" class="badge offline">CONNECTING</span>
+      <span id="status" class="dim"></span>
+    </div>
+    <div id="game-badge" class="badge game" hidden>GAME MODE: AI paused</div>
+    <div class="counts">
+      <div><img class="icon" data-src="icon_person.png" alt="" data-fallback="person"><b id="n-person">0</b><span>people</span></div>
+      <div><img class="icon" data-src="icon_pet.png" alt="" data-fallback="pet"><b id="n-pet">0</b><span>pets</span></div>
+      <div><img class="icon" data-src="icon_car.png" alt="" data-fallback="car"><b id="n-car">0</b><span>cars</span></div>
+    </div>
+    <div class="dim small"><span id="fps">-- </span> FPS</div>
+    <div id="reality-state" class="dim small"></div>
+  </div>
+
+  <!-- Right side: live events, cameras, demo people -->
+  <div id="side" class="panel">
+    <h3>LIVE EVENTS</h3>
+    <ul id="event-list"></ul>
+    <details id="cam-box">
+      <summary><h3>CAMERAS <span id="cam-count"></span></h3></summary>
+      <ul id="cam-list"></ul>
+    </details>
+    <div id="track-box" hidden>
+      <h3>DEMO PEOPLE</h3>
+      <ul id="track-list"></ul>
+    </div>
+    <!-- Only on the Vercel preview: where is MehPC's Home Vision server? -->
+    <div id="home-server" class="small" hidden>
+      <h3>HOME SERVER</h3>
+      <div class="dim">Tries http://localhost:8090 first, then this address:</div>
+      <div class="hs-row"><input id="home-server-input" placeholder="http://192.168.x.x:8090" spellcheck="false">
+        <button id="home-server-save">SAVE</button></div>
+      <div id="home-server-state" class="dim"></div>
+    </div>
+    <div class="dim small note">Floor plan traced from the real plan (north assumed).<br>
+      Camera spots are GUESSES – fix them in config/cameras.json.</div>
+  </div>
+
+  <!-- Camera feed panel: opens when you click a camera (pictures about once a second) -->
+  <div id="feed" class="panel" hidden>
+    <div class="feed-head">
+      <div>
+        <div id="feed-title" class="feed-title"></div>
+        <div class="small"><span id="feed-state" class="cam-state"></span> <span class="dim">· <span id="feed-room"></span></span></div>
+      </div>
+      <button id="feed-close" title="Close (Esc)">✕</button>
+    </div>
+    <div class="feed-frame">
+      <img id="feed-img" alt="camera picture" hidden>
+      <div id="feed-msg" class="feed-msg"></div>
+    </div>
+    <div class="feed-bar small">
+      <span id="feed-age" class="dim"></span>
+      <span class="feed-btns">
+        <button id="feed-pkg" hidden>PACKAGE CAM: OFF</button>
+        <button id="feed-hq">HQ: OFF</button>
+      </span>
+    </div>
+    <div id="feed-seen" class="small" hidden></div>
+    <h3>DETECTIONS NOW</h3>
+    <ul id="feed-dets"></ul>
+    <div class="dim small">Still pictures about 1 per second (not video). Nothing is saved.</div>
+  </div>
+
+  <!-- Bottom buttons -->
+  <div id="controls">
+    <button id="btn-view" title="V">VIEW: ORBIT</button>
+    <button id="btn-walk" title="G">WALK</button>
+    <button id="btn-look" title="X">LOOK: PHOTO</button>
+    <button id="btn-reality" title="R">DOTS: OFF</button>
+    <button id="btn-calib" title="C">CALIBRATE</button>
+    <button id="btn-accuracy" title="K">ACCURACY</button>
+    <button id="btn-faces" title="N">FACES</button>
+    <button id="btn-demo" title="D">DEMO: ON</button>
+    <button id="btn-labels" title="L">LABELS: ON</button>
+    <button id="btn-game" title="M - pause the AI while a game runs">GAME MODE: AUTO</button>
+  </div>
+
+  <!-- CALIBRATE: line a camera's dots up with the floor plan, then save -->
+  <div id="accuracy" class="panel" hidden>
+    <div class="feed-head"><b>ACCURACY</b><button id="accuracy-close" title="K">✕</button></div>
+    <div id="accuracy-body"></div>
+    <div class="calib-bar"><button id="accuracy-recal">RE-RUN AUTO-CALIBRATION</button></div>
+    <div id="accuracy-msg" class="dim small">Auto-calibration only saves when it is sure. Your own C-panel save always wins.</div>
+  </div>
+  <!-- FACES (N): name the faces the cameras saw (pictures stay on this PC, in memory only) -->
+  <div id="faces" class="panel" hidden>
+    <div class="feed-head"><b>FACES</b><button id="faces-close" title="N">✕</button></div>
+    <div id="faces-body"></div>
+    <div id="faces-msg" class="dim small">Face pictures stay in this PC's memory. Only names + numbers are saved (config/faces.json).</div>
+  </div>
+  <div id="calib" class="panel" hidden>
+    <div class="feed-head"><b>CALIBRATE CAMERA</b><button id="calib-close" title="C">✕</button></div>
+    <select id="calib-cam"></select>
+    <div id="calib-fields"></div>
+    <div class="calib-bar"><button id="calib-save">SAVE TO cameras.json</button></div>
+    <div id="calib-msg" class="dim small"></div>
+  </div>
+
+  <!-- WALK MODE overlay (first person). Hidden until you press WALK / G. -->
+  <div id="walk-hud" hidden>
+    <div id="walk-cross"></div>
+    <div id="walk-tip" hidden></div>
+    <div id="walk-top" class="panel">
+      <b id="walk-room-name"></b>
+      <select id="walk-room" title="Jump to a room"></select>
+      <button id="walk-time" title="T">TIME: DUSK</button>
+      <button id="walk-quality" title="Q">QUALITY: HIGH</button>
+      <button id="walk-look" title="X">LOOK: PHOTO</button>
+      <button id="walk-ai" title="Y - AI repaints the view to look like a real photo">AI: OFF</button>
+      <button id="walk-aifurn" title="U - AI makes realistic furniture textures">AI FURN: OFF</button>
+      <button id="walk-fsr" title="F - AMD FSR 1 (EASU upscale + RCAS sharpen) scales the AI picture to 4K">FSR 4K: ON</button>
+      <input id="walk-fsr-sharp" type="range" min="0" max="100" value="90" title="FSR sharpness ( [ and ] keys )">
+      <button id="walk-exit" title="G / V / Esc">EXIT WALK</button>
+    </div>
+    <div id="walk-help" class="small dim">WASD / arrows move · Shift run · mouse looks · look at a camera = live picture · click = pin · T time · Q quality · X look · R dots · C calibrate · K accuracy · N faces · Y AI realism · U AI furniture · F FSR 4K · [ ] sharpness · M game mode · G exit</div>
+    <div id="walk-lock" class="panel" hidden>Click to look around (Esc lets go of the mouse)</div>
+    <div id="walk-toast" class="panel" hidden></div>
+    <div id="ai-badge" class="panel" hidden title="click: repaint strength LOW / MED / HIGH">AI</div>
+    <div id="walk-stick" hidden><div id="walk-knob"></div></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

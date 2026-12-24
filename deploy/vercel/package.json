@@ -1,0 +1,6 @@
+{
+  "name": "home-vision-remote",
+  "private": true,
+  "type": "module",
+  "description": "Home Vision remote view: static 3D page + password gate + JSON proxy. No dependencies, no build step."
+}

@@ -1,0 +1,14 @@
+.env
+__pycache__/
+.venv/
+node_modules/
+assets/generated/*.cache
+floorplan/*.pdf
+floorplan/*.png
+models/
+*.onnx
+config/cameras.backup-*.json
+config/approx_poses.json
+config/*.json.tmp
+config/faces.json
+config/gamemode.json

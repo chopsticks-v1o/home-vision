@@ -1,0 +1,5 @@
+# Nothing to install! Home Vision only uses the Python standard library (Python 3.12+).
+# three.js is already in web/vendor/, so the page works offline too.
+#
+# (Real camera detection would need extra packages later - see docs/TODO_DETECTION.md.
+#  That needs the owner's OK first.)
